@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Retention">
+  <title>30-Day Retention</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #141414;
+      --surface2: #1c1c1c;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.13);
+      --text: #f0ede8;
+      --muted: #666;
+      --muted2: #444;
+      --accent: #c8a96e;
+      --accent-dim: rgba(200,169,110,0.12);
+      --accent-dim2: rgba(200,169,110,0.06);
+      --green: #4a9e6e;
+      --green-dim: rgba(74,158,110,0.15);
+      --red: #c0443a;
+      --safe: env(safe-area-inset-bottom, 0px);
+    }
+
+    html { background: var(--bg); }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 20px;
+      padding-top: calc(16px + env(safe-area-inset-top, 0px));
+      background: rgba(10,10,10,0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 300; color: var(--accent); letter-spacing: 0.02em; }
+    .nav-day { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+
+    /* MAIN */
+    main {
+      padding-top: calc(70px + env(safe-area-inset-top, 0px));
+      padding-bottom: calc(90px + var(--safe));
+      min-height: 100dvh;
+    }
+
+    /* HERO STREAK */
+    .hero {
+      padding: 40px 20px 32px;
+      text-align: center;
+      position: relative;
+    }
+    .hero::after {
+      content: '';
+      position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 1px; height: 32px; background: linear-gradient(to bottom, var(--border2), transparent);
+    }
+    .streak-ring {
+      width: 140px; height: 140px;
+      margin: 0 auto 20px;
+      position: relative;
+    }
+    .streak-ring svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: var(--surface2); stroke-width: 3; }
+    .ring-fill { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.6s cubic-bezier(.4,0,.2,1); }
+    .ring-inner {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .streak-num { font-family: 'Fraunces', serif; font-size: 44px; font-weight: 300; color: var(--accent); line-height: 1; }
+    .streak-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; margin-top: 4px; }
+
+    .hero-stats { display: flex; gap: 32px; justify-content: center; }
+    .hero-stat { text-align: center; }
+    .hero-stat-val { font-family: 'Fraunces', serif; font-size: 22px; font-weight: 300; color: var(--text); }
+    .hero-stat-lbl { font-size: 10px; color: var(--muted); letter-spacing: 0.08em; margin-top: 2px; }
+
+    /* MILESTONE BANNER */
+    .milestone-banner {
+      margin: 0 20px 24px;
+      padding: 14px 18px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(200,169,110,0.2);
+      border-radius: 10px;
+      display: none;
+      align-items: center; gap: 12px;
+    }
+    .milestone-banner.show { display: flex; }
+    .milestone-banner .ms-icon { font-size: 20px; }
+    .milestone-banner .ms-text { font-size: 13px; color: var(--accent); }
+    .milestone-banner .ms-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* SECTION */
+    section { padding: 0 20px; margin-bottom: 32px; }
+    .section-label {
+      font-size: 10px; letter-spacing: 0.12em; color: var(--muted);
+      margin-bottom: 12px; text-transform: uppercase;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* DAY GRID */
+    .day-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .day-cell {
+      aspect-ratio: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      position: relative;
+      gap: 1px;
+    }
+    .day-cell:active { transform: scale(0.93); }
+    .day-cell.done {
+      background: var(--green-dim);
+      border-color: rgba(74,158,110,0.3);
+      color: var(--green);
+    }
+    .day-cell.today {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .day-cell.today.done { border-color: var(--green); }
+    .day-cell .dc-num { font-size: 14px; line-height: 1; }
+    .day-cell .dc-dot {
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--muted2); margin-top: 2px;
+    }
+    .day-cell.done .dc-dot { background: var(--green); }
+    .day-cell.today .dc-dot { background: var(--accent); }
+    .day-cell.done.today .dc-dot { background: var(--green); }
+
+    /* WEEK LABELS */
+    .week-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 4px; }
+    .week-lbl { font-size: 9px; color: var(--muted2); text-align: center; letter-spacing: 0.04em; }
+
+    /* PHASE TAGS */
+    .phase-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .phase-tag {
+      font-size: 10px; padding: 4px 10px; border-radius: 20px;
+      border: 1px solid var(--border2); color: var(--muted);
+      cursor: pointer; transition: all 0.15s;
+      letter-spacing: 0.04em;
+    }
+    .phase-tag.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+    /* HABITS */
+    .habit-list { display: flex; flex-direction: column; gap: 8px; }
+    .habit-row {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .habit-row:active { transform: scale(0.98); }
+    .habit-row.done { background: var(--green-dim); border-color: rgba(74,158,110,0.25); }
+    .habit-check {
+      width: 22px; height: 22px; border-radius: 6px;
+      border: 1.5px solid var(--border2);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .habit-row.done .habit-check { background: var(--green); border-color: var(--green); }
+    .habit-check-icon { display: none; }
+    .habit-row.done .habit-check-icon { display: block; }
+    .habit-info { flex: 1; }
+    .habit-name { font-size: 13px; color: var(--text); }
+    .habit-row.done .habit-name { color: var(--muted); }
+    .habit-streak { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* INSIGHTS */
+    .insight-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 10px;
+    }
+    .insight-phase { font-size: 10px; color: var(--accent); letter-spacing: 0.08em; margin-bottom: 6px; }
+    .insight-title { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 300; margin-bottom: 6px; }
+    .insight-desc { font-size: 12px; color: var(--muted); line-height: 1.7; }
+
+    /* BOTTOM NAV */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      display: flex;
+      padding: 10px 0;
+      padding-bottom: calc(10px + var(--safe));
+      background: rgba(10,10,10,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      z-index: 100;
+    }
+    .bn-item {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; padding: 4px 0;
+      font-size: 9px; letter-spacing: 0.08em; color: var(--muted);
+      transition: color 0.15s;
+    }
+    .bn-item.active { color: var(--accent); }
+    .bn-icon { font-size: 20px; line-height: 1; }
+
+    /* VIEWS */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* RESET */
+    .reset-btn {
+      display: block; width: 100%;
+      padding: 14px;
+      background: none;
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      color: var(--red);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.15s;
+      margin-top: 12px;
+    }
+    .reset-btn:hover { background: rgba(192,68,58,0.08); }
+
+    /* ANIMATIONS */
+    @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    .pop { animation: pop 0.25s ease; }
+
+    /* INSTALL BANNER */
+    .install-banner {
+      margin: 0 20px 20px;
+      padding: 14px 16px;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      display: none;
+      align-items: center; gap: 12px;
+    }
+    .install-banner.show { display: flex; }
+    .install-txt { flex: 1; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .install-btn {
+      background: var(--accent); color: #000; border: none;
+      font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500;
+      padding: 8px 14px; border-radius: 7px; cursor: pointer; white-space: nowrap;
+    }
+    .install-close { color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title">Retention</span>
+  <span class="nav-day" id="nav-day">dag 0 / 30</span>
+</nav>
+
+<main>
+
+  <!-- VIEW: HOME -->
+  <div class="view active" id="view-home">
+
+    <div class="hero">
+      <div class="streak-ring">
+        <svg viewBox="0 0 140 140" width="140" height="140">
+          <circle class="ring-bg" cx="70" cy="70" r="62"/>
+          <circle class="ring-fill" id="ring-circle" cx="70" cy="70" r="62" stroke-dasharray="389.6" stroke-dashoffset="389.6"/>
+        </svg>
+        <div class="ring-inner">
+          <div class="streak-num" id="streak-num">0</div>
+          <div class="streak-label">DAG STREAK</div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="stat-done">0</div>
+          <div class="hero-stat-lbl">VOLTOOID</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="stat-pct">0%</div>
+          <div class="hero-stat-lbl">VOORTGANG</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-val" id="stat-remain">30</div>
+          <div class="hero-stat-lbl">RESTEREND</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="milestone-banner" id="milestone-banner">
+      <div class="ms-icon" id="ms-icon">★</div>
+      <div>
+        <div class="ms-text" id="ms-text">Milestone bereikt</div>
+        <div class="ms-sub" id="ms-sub"></div>
+      </div>
+    </div>
+
+    <div class="install-banner" id="install-banner">
+      <div class="install-txt">Voeg toe aan beginscherm voor de volledige app-ervaring</div>
+      <button class="install-btn" id="install-btn">Installeer</button>
+      <span class="install-close" id="install-close">✕</span>
+    </div>
+
+    <section>
+      <div class="section-label">Dagelijkse gewoonten</div>
+      <div class="habit-list" id="habit-list-home"></div>
+    </section>
+
+    <section>
+      <div class="section-label">Vandaag's focus</div>
+      <div class="insight-card" id="today-insight">
+        <div class="insight-phase" id="today-phase">FASE 1</div>
+        <div class="insight-title" id="today-title">Begin de reis</div>
+        <div class="insight-desc" id="today-desc">Markeer de eerste dag en zet je intentie.</div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- VIEW: KALENDER -->
+  <div class="view" id="view-calendar">
+    <div style="height:20px"></div>
+    <section>
+      <div class="section-label">30-daagse kalender</div>
+
+      <div class="phase-tags" id="phase-tags">
+        <div class="phase-tag active" data-phase="0">Alle dagen</div>
+        <div class="phase-tag" data-phase="1">Week 1</div>
+        <div class="phase-tag" data-phase="2">Week 2</div>
+        <div class="phase-tag" data-phase="3">Week 3</div>
+        <div class="phase-tag" data-phase="4">Week 4</div>
+      </div>
+
+      <div class="week-row" id="week-row">
+        <div class="week-lbl">1</div><div class="week-lbl">2</div><div class="week-lbl">3</div>
+        <div class="week-lbl">4</div><div class="week-lbl">5</div><div class="week-lbl">6</div>
+      </div>
+      <div class="day-grid" id="day-grid"></div>
+    </section>
+
+    <section>
+      <div class="section-label">Statistieken</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="insight-card" style="margin-bottom:0">
+          <div class="insight-phase">LANGSTE STREAK</div>
+          <div class="insight-title" id="stat-longest" style="font-size:28px">0</div>
+          <div class="insight-desc">dagen achter elkaar</div>
+        </div>
+        <div class="insight-card" style="margin-bottom:0">
+          <div class="insight-phase">GEWOONTEN SCORE</div>
+          <div class="insight-title" id="stat-habits-score" style="font-size:28px">0%</div>
+          <div class="insight-desc">vandaag voltooid</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- VIEW: INZICHTEN -->
+  <div class="view" id="view-insights">
+    <div style="height:20px"></div>
+    <section>
+      <div class="section-label">Fase inzichten</div>
+      <div id="insights-list"></div>
+    </section>
+  </div>
+
+  <!-- VIEW: INSTELLINGEN -->
+  <div class="view" id="view-settings">
+    <div style="height:20px"></div>
+    <section>
+      <div class="section-label">Instellingen</div>
+      <div class="insight-card">
+        <div class="insight-phase">START DATUM</div>
+        <div class="insight-title" id="start-date-display" style="font-size:16px">Niet ingesteld</div>
+        <div class="insight-desc" style="margin-top:8px">
+          <input type="date" id="start-date-input" style="background:var(--surface2);border:1px solid var(--border2);color:var(--text);padding:8px 12px;border-radius:8px;font-family:inherit;font-size:12px;width:100%;margin-top:8px">
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-label">Gewoonten beheren</div>
+      <div id="habits-settings"></div>
+    </section>
+
+    <section>
+      <button class="reset-btn" onclick="confirmReset()">— Volledig resetten —</button>
+    </section>
+  </div>
+
+</main>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <div class="bn-item active" data-view="home">
+    <div class="bn-icon">◎</div>
+    <span>Home</span>
+  </div>
+  <div class="bn-item" data-view="calendar">
+    <div class="bn-icon">▦</div>
+    <span>Kalender</span>
+  </div>
+  <div class="bn-item" data-view="insights">
+    <div class="bn-icon">◈</div>
+    <span>Inzichten</span>
+  </div>
+  <div class="bn-item" data-view="settings">
+    <div class="bn-icon">◉</div>
+    <span>Instellingen</span>
+  </div>
+</nav>
+
+<script>
+const HABITS_DEFAULT = [
+  { id: 'cold', name: 'Koude douche', icon: '❄' },
+  { id: 'train', name: 'Training / beweging', icon: '◆' },
+  { id: 'meditate', name: 'Meditatie / ademhaling', icon: '○' },
+  { id: 'noscreen', name: 'Geen schermen na 21:00', icon: '◐' },
+  { id: 'sleep', name: 'Voldoende slaap (7–8u)', icon: '◑' },
+  { id: 'noporn', name: 'Geen expliciete content', icon: '✕' },
+  { id: 'journal', name: 'Journaling / intentie', icon: '◇' },
+];
+
+const INSIGHTS = [
+  { day:1, phase:'WEEK 1 — INITIATIE', title:'De eerste stap', desc:'Je lichaam begint te begrijpen dat je iets verandert. Dopamine-receptoren beginnen te herstellen. Focus op de intentie, niet het resultaat.' },
+  { day:3, phase:'WEEK 1', title:'Eerste onrust', desc:'Dag 3–5 zijn vaak het moeilijkst. Energie kan onrustig aanvoelen. Kanaliseer het in beweging, koude douches, productiviteit.' },
+  { day:7, phase:'WEEK 1 VOLTOOID ★', title:'Een week door', desc:'Je eerste milestone. Testosteronspiegels zijn waarneembaar hoger. Sociale zelfverzekerdheid neemt toe. Voel het verschil.' },
+  { day:14, phase:'WEEK 2 VOLTOOID ★★', title:'De drempel', desc:'14 dagen is de mentale en fysiologische drempel. Je hebt bewezen dat je het kan. Motivatie en wilskracht zijn op hun sterkst.' },
+  { day:21, phase:'WEEK 3 VOLTOOID ★★★', title:'Nieuw fundament', desc:'21 dagen is de klassieke grens voor gewoontevorming. Energie is stabiel. Aanwezigheid, kalmte en drive zijn voelbaar sterker.' },
+  { day:30, phase:'30 DAGEN ★★★★', title:'Voltooid', desc:'Je hebt iets zeldzaams gedaan. 30 dagen discipline geeft je niet alleen fysieke kracht — het herdefinieert je relatie met jezelf.' },
+];
+
+const MILESTONES = {
+  7:  { text:'1 week bereikt', sub:'Dag 7 — testosteron piek', icon:'★' },
+  14: { text:'2 weken bereikt', sub:'Dag 14 — mentale drempel', icon:'★★' },
+  21: { text:'3 weken bereikt', sub:'Dag 21 — gewoonte gevormd', icon:'★★★' },
+  30: { text:'30 dagen — voltooid!', sub:'Je hebt het gedaan.', icon:'◆' },
+};
+
+// STATE
+let state = {
+  days: {},        // { 'day-1': true, ... }
+  habits: {},      // { 'cold-2024-01-01': true, ... }
+  startDate: null, // ISO date string
+};
+
+function load() {
+  try {
+    const s = localStorage.getItem('retention_state');
+    if (s) state = { ...state, ...JSON.parse(s) };
+  } catch(e) {}
+}
+
+function save() {
+  try { localStorage.setItem('retention_state', JSON.stringify(state)); } catch(e) {}
+}
+
+function todayStr() {
+  return new Date().toISOString().slice(0,10);
+}
+
+function daysSinceStart() {
+  if (!state.startDate) return 0;
+  const start = new Date(state.startDate);
+  const now = new Date();
+  start.setHours(0,0,0,0); now.setHours(0,0,0,0);
+  return Math.max(0, Math.floor((now - start) / 86400000));
+}
+
+function currentDay() {
+  return Math.min(30, daysSinceStart() + 1);
+}
+
+function isDone(d) { return !!state.days['d'+d]; }
+
+function toggleDay(d) {
+  const key = 'd'+d;
+  state.days[key] = !state.days[key];
+  if (!state.days[key]) delete state.days[key];
+  save(); renderAll();
+}
+
+function habitKey(id) { return 'h-'+id+'-'+todayStr(); }
+function isHabitDone(id) { return !!state.habits[habitKey(id)]; }
+function toggleHabit(id) {
+  const k = habitKey(id);
+  state.habits[k] = !state.habits[k];
+  if (!state.habits[k]) delete state.habits[k];
+  save(); renderAll();
+}
+
+function getDoneCount() { return Object.keys(state.days).length; }
+
+function getStreak() {
+  let streak = 0;
+  for (let d = 30; d >= 1; d--) {
+    if (isDone(d)) streak++; else break;
+  }
+  if (streak === 0) {
+    for (let d = 1; d <= 30; d++) {
+      if (isDone(d)) streak++; else break;
+    }
+  }
+  return streak;
+}
+
+function getLongestStreak() {
+  let max = 0, cur = 0;
+  for (let d = 1; d <= 30; d++) {
+    if (isDone(d)) { cur++; max = Math.max(max, cur); } else cur = 0;
+  }
+  return max;
+}
+
+// RENDER
+function renderAll() {
+  renderHome();
+  renderCalendar();
+  renderInsights();
+  renderSettings();
+}
+
+function renderHome() {
+  const done = getDoneCount();
+  const streak = getStreak();
+  const remain = 30 - done;
+  const pct = Math.round(done / 30 * 100);
+
+  document.getElementById('streak-num').textContent = streak;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-pct').textContent = pct + '%';
+  document.getElementById('stat-remain').textContent = remain;
+  document.getElementById('nav-day').textContent = 'dag ' + done + ' / 30';
+
+  // Ring
+  const circ = 389.6;
+  const offset = circ - (circ * done / 30);
+  document.getElementById('ring-circle').style.strokeDashoffset = offset;
+
+  // Milestone banner
+  const mb = document.getElementById('milestone-banner');
+  let latestMs = null;
+  [7,14,21,30].forEach(d => { if (isDone(d)) latestMs = d; });
+  if (latestMs) {
+    const ms = MILESTONES[latestMs];
+    document.getElementById('ms-icon').textContent = ms.icon;
+    document.getElementById('ms-text').textContent = ms.text;
+    document.getElementById('ms-sub').textContent = ms.sub;
+    mb.classList.add('show');
+  } else { mb.classList.remove('show'); }
+
+  // Habits
+  const hl = document.getElementById('habit-list-home');
+  hl.innerHTML = '';
+  HABITS_DEFAULT.forEach(h => {
+    const done2 = isHabitDone(h.id);
+    const row = document.createElement('div');
+    row.className = 'habit-row' + (done2 ? ' done' : '');
+    row.innerHTML = `
+      <div class="habit-check">
+        <svg class="habit-check-icon" width="12" height="9" viewBox="0 0 12 9" fill="none">
+          <path d="M1 4.5L4.5 8L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="habit-info">
+        <div class="habit-name">${h.icon}&nbsp; ${h.name}</div>
+      </div>`;
+    row.onclick = () => { toggleHabit(h.id); };
+    hl.appendChild(row);
+  });
+
+  // Today insight
+  const today = currentDay();
+  let ins = INSIGHTS[0];
+  INSIGHTS.forEach(i => { if (today >= i.day) ins = i; });
+  document.getElementById('today-phase').textContent = ins.phase;
+  document.getElementById('today-title').textContent = ins.title;
+  document.getElementById('today-desc').textContent = ins.desc;
+}
+
+function renderCalendar() {
+  const grid = document.getElementById('day-grid');
+  grid.innerHTML = '';
+  const today = currentDay();
+  for (let d = 1; d <= 30; d++) {
+    const cell = document.createElement('div');
+    cell.className = 'day-cell' + (isDone(d) ? ' done' : '') + (d === today ? ' today' : '');
+    cell.innerHTML = `<div class="dc-num">${d}</div><div class="dc-dot"></div>`;
+    cell.onclick = () => { cell.classList.add('pop'); setTimeout(() => cell.classList.remove('pop'), 300); toggleDay(d); };
+    grid.appendChild(cell);
+  }
+
+  document.getElementById('stat-longest').textContent = getLongestStreak();
+  const habitsDoneToday = HABITS_DEFAULT.filter(h => isHabitDone(h.id)).length;
+  document.getElementById('stat-habits-score').textContent = Math.round(habitsDoneToday / HABITS_DEFAULT.length * 100) + '%';
+}
+
+function renderInsights() {
+  const list = document.getElementById('insights-list');
+  list.innerHTML = '';
+  INSIGHTS.forEach(ins => {
+    const done = isDone(ins.day);
+    const card = document.createElement('div');
+    card.className = 'insight-card';
+    card.style.opacity = done ? '1' : '0.45';
+    card.innerHTML = `
+      <div class="insight-phase">${ins.phase}</div>
+      <div class="insight-title">${ins.title}</div>
+      <div class="insight-desc">${ins.desc}</div>`;
+    list.appendChild(card);
+  });
+}
+
+function renderSettings() {
+  const inp = document.getElementById('start-date-input');
+  inp.value = state.startDate || '';
+  document.getElementById('start-date-display').textContent = state.startDate
+    ? new Date(state.startDate).toLocaleDateString('nl-NL', {day:'numeric',month:'long',year:'numeric'})
+    : 'Niet ingesteld';
+
+  const hs = document.getElementById('habits-settings');
+  hs.innerHTML = '';
+  HABITS_DEFAULT.forEach(h => {
+    const done = isHabitDone(h.id);
+    const row = document.createElement('div');
+    row.className = 'habit-row' + (done ? ' done' : '');
+    row.style.marginBottom = '8px';
+    row.innerHTML = `
+      <div class="habit-check">
+        <svg class="habit-check-icon" width="12" height="9" viewBox="0 0 12 9" fill="none">
+          <path d="M1 4.5L4.5 8L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="habit-info"><div class="habit-name">${h.icon}&nbsp; ${h.name}</div></div>`;
+    row.onclick = () => toggleHabit(h.id);
+    hs.appendChild(row);
+  });
+}
+
+// PHASE FILTER
+document.getElementById('phase-tags').addEventListener('click', e => {
+  const tag = e.target.closest('.phase-tag');
+  if (!tag) return;
+  document.querySelectorAll('.phase-tag').forEach(t => t.classList.remove('active'));
+  tag.classList.add('active');
+  const phase = parseInt(tag.dataset.phase);
+  const cells = document.querySelectorAll('.day-cell');
+  cells.forEach((c, i) => {
+    const d = i + 1;
+    const inPhase = phase === 0 || (phase === 1 && d <= 7) || (phase === 2 && d >= 8 && d <= 14) || (phase === 3 && d >= 15 && d <= 21) || (phase === 4 && d >= 22);
+    c.style.opacity = inPhase ? '1' : '0.2';
+  });
+});
+
+// BOTTOM NAV
+document.querySelectorAll('.bn-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('view-' + item.dataset.view).classList.add('active');
+  });
+});
+
+// START DATE
+document.getElementById('start-date-input').addEventListener('change', e => {
+  state.startDate = e.target.value;
+  save(); renderAll();
+});
+
+// RESET
+function confirmReset() {
+  if (confirm('Wil je alles resetten? Dit kan niet ongedaan worden.')) {
+    state = { days: {}, habits: {}, startDate: null };
+    save(); renderAll();
+  }
+}
+
+// PWA INSTALL
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('install-banner').classList.remove('show');
+});
+document.getElementById('install-close').addEventListener('click', () => {
+  document.getElementById('install-banner').classList.remove('show');
+});
+
+// INIT
+load();
+renderAll();
+
+// Register SW
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
